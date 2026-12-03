@@ -159,19 +159,11 @@ export default class BunnyPublisherPlugin extends Plugin {
       return;
     }
 
-    if (!this.settings.cdnHostname) {
-      new Notice("Set a CDN hostname in Bunny Publisher settings first.");
-      return;
-    }
-
     const editor = view.editor;
     const content = editor.getValue();
 
-    const hostEscaped = this.settings.cdnHostname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const imageRegex = new RegExp(
-      `!\\[\\]\\((https?:\\/\\/${hostEscaped}\\/[^)\\s]+)\\)`,
-      "g"
-    );
+    // Any web image with empty alt text, not just ones on the Bunny CDN (e.g. some.pics).
+    const imageRegex = /!\[\]\((https?:\/\/[^)\s]+)\)/g;
     const matches = [...content.matchAll(imageRegex)];
 
     if (matches.length === 0) {
