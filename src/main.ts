@@ -111,7 +111,7 @@ export default class BunnyPublisherPlugin extends Plugin {
 
             // Optional delete
             if (this.settings.deleteAfterUpload) {
-              await this.app.vault.delete(file);
+              await this.app.fileManager.trashFile(file);
               deletedCount++;
             }
           } catch (e) {
@@ -207,7 +207,7 @@ export default class BunnyPublisherPlugin extends Plugin {
   }
 
   async loadSettings() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, (await this.loadData()) as Partial<BunnySettings> | null);
   }
 
   async saveSettings() {

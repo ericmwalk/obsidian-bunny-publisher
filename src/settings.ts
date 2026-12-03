@@ -81,7 +81,7 @@ export class BunnySettingTab extends PluginSettingTab {
         text.inputEl.type = "password";
 
         // Eye toggle
-        const eyeIcon = text.inputEl.parentElement?.createEl("div", {
+        const eyeIcon = text.inputEl.parentElement?.createDiv({
           cls: "bunny-eye-toggle clickable-icon",
         });
 
