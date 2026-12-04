@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
 
     steps:
       - uses: actions/checkout@v4
@@ -19,7 +21,7 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "18.x"
+          node-version: "20.x"
 
       - name: Install dependencies
         run: npm ci
@@ -42,12 +44,28 @@ jobs:
       - name: Build plugin
         run: npm run build
 
-      - name: Zip plugin
-        run: zip -r bunny-publisher.zip main.js manifest.json styles.css
+      # Signed record that these files were built from this repo at this tag.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
 
+      # Release notes come from the annotated tag's message
+      # (git tag -a 1.2.8 -m "notes..."). A plain tag gets GitHub's generated notes.
       - name: Create GitHub release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="${GITHUB_REF#refs/tags/}"
-          gh release create "$tag" --title="$tag" --latest main.js manifest.json styles.css bunny-publisher.zip
+          # actions/checkout turns annotated tags into plain ones; fetch the real tag back.
+          git fetch --force origin "refs/tags/$tag:refs/tags/$tag"
+          if [ "$(git cat-file -t "$tag")" = "tag" ]; then
+            git tag -l --format='%(contents)' "$tag" > release-notes.md
+            notes_args=(--notes-file release-notes.md)
+          else
+            notes_args=(--generate-notes)
+          fi
+          gh release create "$tag" --title="$tag" --latest "${notes_args[@]}" main.js manifest.json styles.css
